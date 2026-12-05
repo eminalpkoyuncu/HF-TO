@@ -140,7 +140,8 @@ if ismember('tube',F.which)
         cfg = default_config(o);
         [map,nodes,path] = build_funnels(cfg);
         model = make_model(cfg);
-        tube = tube_zonotope(A.nom,model,A.K,struct('level',A.levSel,'cmax',A.cbarSel*[1;1]));
+        nL = 30; if isfield(A.O,'nL'), nL = A.O.nL; end   % as in run_certificate
+        tube = tube_zonotope(A.nom,model,A.K,struct('level',A.levSel,'cmax',A.cbarSel*[1;1],'nL',nL));
         th = linspace(0,2*pi,65); th(end) = [];
         D = [cos(th); sin(th)].';
         T = size(A.nom.x,2);

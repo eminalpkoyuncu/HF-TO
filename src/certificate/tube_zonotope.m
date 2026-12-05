@@ -51,10 +51,12 @@ for k = 1:T
     wHalf(:,k) = opt.level*(abs(nom.u(:,k)) + uHalf(:,k) + opt.cmax);
     a = wHalf(:,k) + opt.cmax;
     L(k) = lipschitz_jac(model,nom.x(:,k),max(r(k),1e-3),opt.nL);
+    if isfield(opt,'Lscale'), L(k) = opt.Lscale*L(k); end   % sensitivity (cert_sensitivity)
     rho = 0.5*L(k)*r(k)^2;
     eps0 = zeros(n,1);
     if isfield(opt,'modelErr')
         [eps0,rad] = opt.modelErr(k,beta(:,k),uHalf(:,k) + a);
+        if isfield(opt,'Escale'), rad = opt.Escale*rad; end   % sensitivity
         rho = rho + rad;
     end
     if ~isfinite(rho) || ~all(isfinite(a))

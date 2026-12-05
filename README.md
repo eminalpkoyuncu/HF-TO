@@ -21,7 +21,9 @@ obstacle-free convex regions, the *hollow funnels*:
    Optionally, an extended Kalman filter estimates a constant current, which
    enters the MPC prediction.
 4. **Safety certificate.** For a bounded thrust disturbance, a zonotopic error
-   tube certifies that the vessel stays inside the funnels at all times.
+   tube certifies that the vessel stays inside the funnels at all times,
+   conditional on Lipschitz and model-error constants that are estimated by
+   sampling (`cert_sensitivity` reports how the certified level depends on them).
 
 The repository also contains the MPC-Graph baseline (Atasoy et al., 2023),
 re-implemented for the same underactuated vessel, and the Gazebo setup of the
@@ -137,12 +139,13 @@ details and the ROS topics are in [`gazebo/README.md`](gazebo/README.md).
 
 | Paper | Script | Output in `results/` |
 |---|---|---|
-| Monte Carlo experiments, Table 4, Figs. 7–9 | `run_monte_carlo` with `batch.cases = {'baseline'}; batch.est = false;` | `hfto_mce_map<N>_<model>.mat`, `mg_mce_*.mat` |
-| Robustness (parameters, currents, current estimate), Table 5 | `run_monte_carlo` | `*_param*.mat`, `*_current*.mat`, `*_est*.mat` |
+| Monte Carlo experiments, Table 3, Figs. 7–9 | `run_monte_carlo` with `batch.cases = {'baseline'}; batch.est = false;` | `hfto_mce_map<N>_<model>.mat`, `mg_mce_*.mat` |
+| Robustness (parameters, currents, current estimate), Table 4 | `run_monte_carlo` | `*_param*.mat`, `*_current*.mat`, `*_est*.mat` |
 | MPC-Graph heading weight | `tune_mpcgraph_heading` | `tune_mpcgraph_heading.mat` |
-| Safety certificate, Table 6, Fig. 10 | `run_certificate` | `optionA_map<N>_<model>.mat` |
-| Gazebo experiment, Fig. 6 | `run_hfto_gazebo`, `run_mpcgraph_gazebo` (see Usage) | `*_gazebo_*.mat` |
-| Computation times, Table 7 | `run_timing` (idle machine) | `timing.mat` |
+| Safety certificate, Table 5, Fig. 10 | `run_certificate` | `optionA_map<N>_<model>.mat` |
+| Sensitivity of the certified level to the estimated constants (Section 4.3) | `cert_sensitivity` | `cert_sensitivity.mat` |
+| Gazebo experiment, Table 7, Fig. 6 | `run_hfto_gazebo`, `run_mpcgraph_gazebo` (see Usage) | `*_gazebo_*.mat` |
+| Computation times, Table 6 | `run_timing` (idle machine) | `timing.mat` |
 | Figures | `paper_figures` | `results/figures/*.pdf` |
 
 `run_monte_carlo` runs all 48 sets of 500 runs (about 30 min per set on 8

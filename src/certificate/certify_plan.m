@@ -1,4 +1,4 @@
-function cert = certify_plan(nom,tube,cfg,rv)
+function cert = certify_plan(nom,tube,cfg,rv,dscale)
 % Safety certificate of a nominal plan, paper Proposition (cert), with the
 % error tube of tube_zonotope (tube.posSup(k,C), tube.velRad(k)).
 % Position: for every step k there must be a region R (the region of sample
@@ -9,6 +9,7 @@ function cert = certify_plan(nom,tube,cfg,rv)
 %   c_i' p* + s_Z(c_i) + (rv + d_k) |c_i| <= b_i.
 % Input: u*_k +- (|K_k e_k|max + cmax) must lie within cfg.uLim.
 % cert.ok is true when all slacks are >= 0.
+if nargin < 5, dscale = 1; end   % scales the inter-sample bulge (cert_sensitivity)
 T = size(nom.x,2);
 h = nom.t(2) - nom.t(1);
 cmax = tube.opt.cmax;
@@ -25,7 +26,7 @@ for k = 1:T-1
     yr = max(abs(nu(3,:))) + max(rvel(k:k+1));         % |r| bound
     dnu = norm(nu(:,2)-nu(:,1)) + rvel(k) + rvel(k+1); % |nu_{k+1}-nu_k| bound
     a = dnu/h + yr*sp;                                 % |p''| <= |nu'| + |r||nu|
-    dint(k) = h^2*a/8;
+    dint(k) = dscale*h^2*a/8;
 end
 
 slackPos = zeros(1,T-1);

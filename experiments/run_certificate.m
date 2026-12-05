@@ -26,6 +26,7 @@ O.rv = 0;
 O.nRunsCert = 200;
 O.nRunsMC = 500;
 O.nSamp = 12;                  % samples per step for the Fossen model error
+O.nL = 1000;                   % samples per step for the Lipschitz estimate (paper; 5000 changes level* by <= 0.001)
 if exist('optA','var')
     for fn = fieldnames(optA).'
         O.(fn{1}) = optA.(fn{1});
@@ -49,7 +50,7 @@ for mapNo = O.maps
         K = tvlqr_gains(nom,model,O.Qx,O.Ru,O.Qx);
         fprintf('\n=== map %d, %s: %d samples ===\n',mapNo,mo{1},T);
 
-        topt = struct;
+        topt = struct('nL',O.nL);
         if ~isempty(model.f)
             topt.modelErr = @(k,beta,du) euler_err(model,nom,k,beta,du,O.nSamp);
         end
