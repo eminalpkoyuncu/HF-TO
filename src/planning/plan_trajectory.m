@@ -18,9 +18,17 @@ function [nom,stats] = plan_trajectory(map,nodes,path,model,cfg)
 % thrusts) or L-BFGS ('lbfgs'); a feasible solution at the iteration cap is
 % accepted. Each problem is warm-started with the discarded second part of
 % the previous solution. A failed problem is retried with the speeds scaled
-% by 0.75, up to cfg.maxPlanFails failures in total.
+% by 0.75, up to cfg.maxPlanFails failures in total (and, if set, up to
+% cfg.maxSegRetries retries of one region).
+% cfg.toLookahead (default 2): number of regions each problem looks at. With
+% 1 (paper Section 4.1, "Look-ahead"), each problem only goes from the
+% current state to the outlet of the current region, with the position fixed
+% there and the heading and velocities free, as with 2; the last region is
+% unchanged.
 % nom: x (6xT), u (2xT), t, and Aboxdata/Bboxdata, the region of every
 % sample (C p <= b). stats: solve times, iterations and failed attempts.
+look = 2;
+if isfield(cfg,'toLookahead'), look = cfg.toLookahead; end
 h = model.h;
 options = optimoptions(@fmincon,'Algorithm','interior-point','MaxIterations',cfg.toMaxIter, ...
     'MaxFunctionEvaluations',inf,'ConstraintTolerance',cfg.toConTol,'StepTolerance',1e-6, ...
@@ -57,7 +65,33 @@ while i <= length(path)
     vnom = scale*cfg.vnom;
     vthr = scale*cfg.vthr;
     vpark = scale*cfg.vpark;
-    if current_node.depth ~= 0
+    if current_node.depth ~= 0 && look == 1
+        % one region: from xinit to the outlet q_i of the current region
+        xbetween = get_ref(current_node,next_node,cfg.REF);
+        [cnstrnt_pos1, bnd_pos1] = region_halfspaces(current_node.box,xinit(1:2));
+        v1 = vnom;
+        if i == 1
+            v1 = vthr;
+        end
+        N1 = round(cfg.tSlack*norm(xinit(1:2)-xbetween(1:2))/v1/h);
+        N2 = 0;
+        xfinal = xbetween;      % for the failure record
+        Abox = [kron(speye(N1),sparse(cnstrnt_pos1(:,1))) kron(speye(N1),sparse(cnstrnt_pos1(:,2))) ...
+                sparse(size(cnstrnt_pos1,1)*N1,N1*6)];
+        Bbox = repmat(tighten(cnstrnt_pos1,bnd_pos1,cfg.posMargin,xinit,xbetween),N1,1);
+        e1 = sparse(1,1,1,1,N1);
+        eN = sparse(1,N1,1,1,N1);
+        Aeq = [kron(speye(6),e1) sparse(6,2*N1); kron(speye(2),eN) sparse(2,6*N1)];
+        beq = [xinit(1:6); xbetween(1:2)];
+        uguess = xinit(7:8);
+        if i == 1
+            uguess = min(15,cfg.uTO(2))*[1; 1];
+        end
+        G = leg_guess(xinit,xbetween,N1,uguess);
+        G(3,:) = unwrap_near(G(3,:),xinit(3));
+        G(3:6,1) = xinit(3:6);
+        nbox = N1-1;
+    elseif current_node.depth ~= 0
         xbetween = get_ref(current_node,next_node,cfg.REF);
         if next_node.depth ~= 0
             xfinal = get_ref(next_node,predicted_node,cfg.REF);
@@ -163,6 +197,7 @@ while i <= length(path)
         xinit = X(:,N1);
         uPrev = X(7:8,N1-1);
         Xtail = X(:,N1:end);
+        if look == 1, Xtail = []; end
         stats.segTime(end+1) = tsolve;
         stats.segRetries(end+1) = retries;
         stats.segIter(end+1) = output.iterations;
@@ -176,7 +211,7 @@ while i <= length(path)
         fails = fails+1;
         retries = retries+1;
         scale = 0.75*scale;
-        if fails > cfg.maxPlanFails
+        if fails > cfg.maxPlanFails || (isfield(cfg,'maxSegRetries') && retries > cfg.maxSegRetries)
             stats.ok = false;
             stats.failSeg = i;
             stats.failXinit = xinit;

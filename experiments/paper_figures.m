@@ -192,7 +192,9 @@ if ismember('tube',F.which)
         hold(ax,'on'); grid(ax,'on'); box(ax,'on');
         plot(ax,A.nom.t,rad,'Color',[0.3 0.6 0.9],'LineWidth',1);
         plot(ax,A.nom.t,dev,'Color',C.mg);
-        legend(ax,{'tube extent','largest run deviation'},'Location','northwest');
+        lg = legend(ax,{'tube extent','largest run deviation'},'Location','northwest');
+        drawnow;                        % the LaTeX labels are wider than the box MATLAB sizes
+        lg.Position(3) = 1.2*lg.Position(3);
         xlabel(ax,'Time [s]'); ylabel(ax,'Distance from nominal [m]');
         title(ax,sprintf('(c) max. support ratio over all runs and directions: %.2f',A.mc(1).maxRatio));
         save_fig(f,fullfile(outDir,sprintf('fig_tube_map%d.pdf',mapNo)));

@@ -8,6 +8,8 @@ if cfg.reusePlan && isfile(cfg.planFile)
     for i = 1:numel(keys)
         same = same && isfield(S.planCfg,keys{i}) && isequal(S.planCfg.(keys{i}),cfg.(keys{i}));
     end
+    look = @(c) 2 - (isfield(c,'toLookahead') && c.toLookahead == 1);   % saved plans without the field: 2
+    same = same && look(S.planCfg) == look(cfg);
     if same
         nom = S.nom;
         planStats = S.planStats;
@@ -27,6 +29,7 @@ planCfg = struct;
 for i = 1:numel(keys)
     planCfg.(keys{i}) = cfg.(keys{i});
 end
+if isfield(cfg,'toLookahead'), planCfg.toLookahead = cfg.toLookahead; end
 if ~isfolder(fileparts(cfg.planFile))
     mkdir(fileparts(cfg.planFile));
 end

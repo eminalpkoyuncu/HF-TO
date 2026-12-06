@@ -144,6 +144,7 @@ details and the ROS topics are in [`gazebo/README.md`](gazebo/README.md).
 | MPC-Graph heading weight | `tune_mpcgraph_heading` | `tune_mpcgraph_heading.mat` |
 | Safety certificate, Table 5, Fig. 10 | `run_certificate` | `optionA_map<N>_<model>.mat` |
 | Sensitivity of the certified level to the estimated constants (Section 4.3) | `cert_sensitivity` | `cert_sensitivity.mat` |
+| Look-ahead: planning Map 1 with a TO that looks one region ahead instead of two (Section 4.1) | `lookahead_planning` | `lookahead_planning.mat` |
 | Gazebo experiment, Table 7, Fig. 6 | `run_hfto_gazebo`, `run_mpcgraph_gazebo` (see Usage) | `*_gazebo_*.mat` |
 | Computation times, Table 6 | `run_timing` (idle machine) | `timing.mat` |
 | Figures | `paper_figures` | `results/figures/*.pdf` |
